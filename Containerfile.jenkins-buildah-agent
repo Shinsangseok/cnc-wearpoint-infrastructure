@@ -1,0 +1,13 @@
+FROM docker.io/jenkins/inbound-agent:jdk21
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        buildah \
+        crun \
+        netavark \
+        aardvark-dns \
+        git \
+    && rm -rf /var/lib/apt/lists/*
+ENV STORAGE_DRIVER=vfs \
+    BUILDAH_RUNTIME=/usr/bin/crun
+USER jenkins
