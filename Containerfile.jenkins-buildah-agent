@@ -1,13 +1,33 @@
 FROM docker.io/jenkins/inbound-agent:jdk21
+
 USER root
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         buildah \
         crun \
         netavark \
         aardvark-dns \
+        fuse-overlayfs \
         git \
     && rm -rf /var/lib/apt/lists/*
-ENV STORAGE_DRIVER=vfs \
+
+RUN mkdir -p /etc/containers/registries.conf.d \
+    && printf '%s\n' \
+        'unqualified-search-registries = ["docker.io"]' \
+        > /etc/containers/registries.conf.d/90-lab-search.conf
+
+RUN mkdir -p /home/jenkins/.config/containers \
+    && printf '%s\n' \
+        '[storage]' \
+        'driver = "overlay"' \
+        '' \
+        '[storage.options.overlay]' \
+        'mount_program = "/usr/bin/fuse-overlayfs"' \
+        > /home/jenkins/.config/containers/storage.conf \
+    && chown -R jenkins:jenkins /home/jenkins/.config/containers
+
+ENV STORAGE_DRIVER=overlay \
     BUILDAH_RUNTIME=/usr/bin/crun
+
 USER jenkins
